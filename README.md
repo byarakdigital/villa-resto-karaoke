@@ -7,6 +7,7 @@ Aplikasi manajemen **villa, karaoke, dan cafe** dalam satu sistem:
 - Pesanan cafe dengan **stok otomatis**, room charge ke folio, dan void yang mengembalikan stok.
 - Satu **folio/tagihan** per tamu: villa + karaoke + cafe + pembayaran manual.
 - Kalender timeline, papan karaoke, dashboard, laporan bulanan, invoice cetak.
+- Kelola villa, room karaoke, dan paket tarif lewat menu **Unit & Tarif**.
 - Pajak & service charge dengan persentase custom (on/off).
 - Role pengguna: owner, admin, front desk, karaoke, cafe.
 
@@ -106,7 +107,7 @@ src/
     (app)/             # halaman setelah login
       dashboard/ calendar/ bookings/ karaoke/
       cafe/pos/ cafe/orders/ cafe/menu/
-      payments/ reports/ settings/
+      units/ payments/ reports/ settings/
     login/
   components/          # UI + app shell
   db/                  # schema Drizzle + koneksi D1

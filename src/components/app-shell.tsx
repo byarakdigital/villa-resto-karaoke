@@ -13,6 +13,7 @@ import {
   Mic2,
   Settings,
   ShoppingCart,
+  Tags,
   Wallet,
 } from "lucide-react";
 import type { SessionUser } from "@/lib/auth";
@@ -50,7 +51,12 @@ export function AppShell({
   const canSettings = user.role === "owner" || user.role === "admin";
   const items = [
     ...nav,
-    ...(canSettings ? [{ href: "/settings", label: "Pengaturan", icon: Settings }] : []),
+    ...(canSettings
+      ? [
+          { href: "/units", label: "Unit & Tarif", icon: Tags },
+          { href: "/settings", label: "Pengaturan", icon: Settings },
+        ]
+      : []),
   ];
 
   const isActive = (href: string) =>

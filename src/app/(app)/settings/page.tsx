@@ -1,14 +1,14 @@
+import Link from "next/link";
 import { Badge, Card, CardHeader, Field, Input, PageHeader, Select, buttonClass } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { requireRole } from "@/lib/auth";
-import { getPaymentMethods, getUnitsWithPlans } from "@/lib/queries";
+import { getPaymentMethods } from "@/lib/queries";
 import { getSettings } from "@/lib/settings";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { titleCase } from "@/lib/format";
 import {
   addPaymentMethodAction,
-  addUnitAction,
   addUserAction,
   saveSettingsAction,
 } from "@/actions/settings";
@@ -23,20 +23,17 @@ export default async function SettingsPage({
   const user = await requireRole(["owner", "admin"]);
   const params = await searchParams;
   const db = await getDb();
-  const [settings, units, methods, userRows] = await Promise.all([
+  const [settings, methods, userRows] = await Promise.all([
     getSettings(),
-    getUnitsWithPlans(),
     getPaymentMethods(),
     db.select().from(users).orderBy(users.name),
   ]);
-
-  const villas = units.filter((u) => u.kind === "villa");
 
   return (
     <div>
       <PageHeader
         title="Pengaturan"
-        description="Konfigurasi bisnis, pajak, unit, metode pembayaran, dan pengguna."
+        description="Konfigurasi bisnis, pajak, metode pembayaran, dan pengguna."
       />
 
       {params.saved ? (
@@ -137,116 +134,21 @@ export default async function SettingsPage({
         </Card>
 
         <Card>
-          <CardHeader title="Tambah unit" description="Villa atau room karaoke baru." />
-          <form action={addUnitAction} className="grid gap-3 p-5 sm:grid-cols-2">
-            <Field label="Nama unit">
-              <Input name="name" placeholder="Villa D" required />
-            </Field>
-            <Field label="Kode">
-              <Input name="code" placeholder="VD" required />
-            </Field>
-            <Field label="Jenis">
-              <Select name="kind" defaultValue="villa">
-                <option value="villa">Villa</option>
-                <option value="karaoke_room">Room Karaoke</option>
-              </Select>
-            </Field>
-            <Field label="Mode sewa">
-              <Select name="rental_mode" defaultValue="nightly">
-                <option value="nightly">Harian</option>
-                <option value="hourly">Per jam</option>
-                <option value="mixed">Harian / per jam</option>
-              </Select>
-            </Field>
-            <Field label="Akses">
-              <Select name="access_mode" defaultValue="public">
-                <option value="public">Publik</option>
-                <option value="villa_private">Privat villa</option>
-              </Select>
-            </Field>
-            <Field label="Induk villa (untuk privat)">
-              <Select name="parent_unit_id" defaultValue="">
-                <option value="">Tidak ada</option>
-                {villas.map((villa) => (
-                  <option key={villa.id} value={villa.id}>
-                    {villa.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Kapasitas">
-              <Input name="capacity" type="number" min={1} defaultValue={4} />
-            </Field>
-            <Field label="Buffer bersih (menit)">
-              <Input name="buffer_minutes" type="number" min={0} defaultValue={0} />
-            </Field>
-            <Field label="Check-in">
-              <Input name="check_in_time" type="time" defaultValue="14:00" />
-            </Field>
-            <Field label="Check-out">
-              <Input name="check_out_time" type="time" defaultValue="12:00" />
-            </Field>
-            <Field label="Buka">
-              <Input name="open_time" type="time" defaultValue="00:00" />
-            </Field>
-            <Field label="Tutup">
-              <Input name="close_time" type="time" defaultValue="23:59" />
-            </Field>
-            <Field label="Tarif awal">
-              <Input name="price" type="number" min={0} defaultValue={0} />
-            </Field>
-            <Field label="Mode tarif">
-              <Select name="plan_mode" defaultValue="nightly">
-                <option value="nightly">Harian</option>
-                <option value="hourly">Per jam</option>
-                <option value="package">Paket</option>
-                <option value="half_day">Setengah hari</option>
-              </Select>
-            </Field>
-            <div className="sm:col-span-2">
-              <SubmitButton pendingText="Menambahkan...">Tambah Unit</SubmitButton>
+          <CardHeader
+            title="Unit & tarif"
+            description="Tambah villa, room karaoke, paket, dan atur harga."
+            action={<Link href="/units" className={buttonClass("primary", "sm")}>Buka</Link>}
+          />
+          <div className="p-5 text-sm text-slate-500">
+            Kelola villa, room karaoke publik/privat, durasi sewa, buffer, dan
+            paket tarif (per malam, per jam, paket, setengah hari) di halaman
+            khusus.
+            <div className="mt-3">
+              <Link href="/units" className={buttonClass("outline", "sm")}>
+                Kelola Unit & Tarif
+              </Link>
             </div>
-          </form>
-        </Card>
-
-        <Card>
-          <CardHeader title="Unit & tarif" description={`${units.length} unit terdaftar.`} />
-          <ul className="divide-y divide-slate-50">
-            {units.map((unit) => (
-              <li key={unit.id} className="px-5 py-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-medium text-slate-800">
-                      {unit.name}{" "}
-                      <span className="font-mono text-[11px] text-slate-400">{unit.code}</span>
-                    </p>
-                    <p className="text-[11px] text-slate-400">
-                      {unit.kind === "villa" ? "Villa" : "Karaoke"} ·{" "}
-                      {titleCase(unit.rentalMode)} · {unit.capacity} org
-                      {unit.accessMode === "villa_private" ? " · privat" : ""}
-                    </p>
-                  </div>
-                  <Badge tone={unit.isActive ? "green" : "slate"}>
-                    {unit.isActive ? "Aktif" : "Nonaktif"}
-                  </Badge>
-                </div>
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {unit.plans.length === 0 ? (
-                    <span className="text-[11px] text-rose-500">Belum ada tarif</span>
-                  ) : (
-                    unit.plans.map((plan) => (
-                      <span
-                        key={plan.id}
-                        className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600"
-                      >
-                        {plan.name}: Rp{plan.price.toLocaleString("id-ID")}
-                      </span>
-                    ))
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+          </div>
         </Card>
 
         <Card>

@@ -33,6 +33,19 @@ export async function getUnitsWithPlans() {
   }));
 }
 
+/** Semua unit (termasuk nonaktif) beserta tarifnya, untuk halaman pengelolaan. */
+export async function getAllUnitsWithPlans() {
+  const db = await getDb();
+  const [unitRows, planRows] = await Promise.all([
+    db.select().from(units).orderBy(units.kind, units.sortOrder, units.name),
+    db.select().from(ratePlans).orderBy(ratePlans.sortOrder, ratePlans.name),
+  ]);
+  return unitRows.map((unit) => ({
+    ...unit,
+    plans: planRows.filter((plan) => plan.unitId === unit.id),
+  }));
+}
+
 export async function getPaymentMethods() {
   const db = await getDb();
   return db

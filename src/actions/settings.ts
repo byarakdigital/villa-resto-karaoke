@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { getDb, getEnv } from "@/db";
-import { appSettings, paymentMethods, ratePlans, units, users } from "@/db/schema";
+import { appSettings, paymentMethods, users } from "@/db/schema";
 import { requireRole } from "@/lib/auth";
 import { hashPassword } from "@/lib/password";
 import { newId } from "@/lib/utils";
@@ -103,84 +103,5 @@ export async function addPaymentMethodAction(formData: FormData) {
 
   revalidatePath("/settings");
   revalidatePath("/cafe/pos");
-  redirect("/settings?saved=1");
-}
-
-export async function addUnitAction(formData: FormData) {
-  await requireRole(["owner", "admin"]);
-  const name = String(formData.get("name") ?? "").trim();
-  const code = String(formData.get("code") ?? "").trim().toUpperCase();
-  const kind = String(formData.get("kind") ?? "villa");
-  const rentalMode = String(formData.get("rental_mode") ?? "nightly");
-  const accessMode = String(formData.get("access_mode") ?? "public");
-  const parentUnitId = String(formData.get("parent_unit_id") ?? "").trim() || null;
-  const capacity = Math.max(1, Math.round(Number(formData.get("capacity") ?? 1)));
-  const checkInTime = String(formData.get("check_in_time") ?? "14:00");
-  const checkOutTime = String(formData.get("check_out_time") ?? "12:00");
-  const openTime = String(formData.get("open_time") ?? "00:00");
-  const closeTime = String(formData.get("close_time") ?? "23:59");
-  const bufferMinutes = Math.max(0, Math.round(Number(formData.get("buffer_minutes") ?? 0)));
-  const price = Math.max(0, Math.round(Number(formData.get("price") ?? 0)));
-  const planMode = String(formData.get("plan_mode") ?? "nightly");
-
-  if (!name || !code) redirect("/settings?error=Nama+dan+kode+unit+wajib+diisi");
-  if (!["villa", "karaoke_room"].includes(kind)) redirect("/settings?error=Jenis+unit+tidak+valid");
-  if (!["nightly", "hourly", "mixed"].includes(rentalMode)) {
-    redirect("/settings?error=Mode+sewa+tidak+valid");
-  }
-  if (!["nightly", "hourly", "package", "half_day"].includes(planMode)) {
-    redirect("/settings?error=Mode+tarif+tidak+valid");
-  }
-
-  const db = await getDb();
-  const existing = await db.select().from(units).where(eq(units.code, code)).get();
-  if (existing) redirect("/settings?error=Kode+unit+sudah+dipakai");
-
-  const unitId = newId();
-  const now = Date.now();
-  const env = await getEnv();
-  const statements = [
-    env.DB.prepare(
-      `INSERT INTO units
-        (id, kind, code, name, description, capacity, rental_mode, access_mode, parent_unit_id,
-         check_in_time, check_out_time, open_time, close_time, buffer_minutes, is_active, sort_order, created_at)
-       VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 99, ?)`,
-    ).bind(
-      unitId,
-      kind,
-      code,
-      name,
-      capacity,
-      rentalMode,
-      accessMode,
-      parentUnitId,
-      checkInTime,
-      checkOutTime,
-      openTime,
-      closeTime,
-      bufferMinutes,
-      now,
-    ),
-    env.DB.prepare(
-      `INSERT INTO rate_plans
-        (id, unit_id, name, mode, duration_minutes, price, min_duration_minutes, extra_hour_price,
-         days_of_week, valid_from, valid_to, is_active, sort_order)
-       VALUES (?, ?, ?, ?, NULL, ?, 0, NULL, NULL, NULL, NULL, 1, 1)`,
-    ).bind(
-      newId(),
-      unitId,
-      planMode === "nightly" ? "Harian" : "Per Jam",
-      planMode,
-      price,
-    ),
-  ];
-
-  try {
-    await env.DB.batch(statements);
-  } catch {
-    redirect("/settings?error=Gagal+menyimpan+unit");
-  }
-
-  revalidatePath("/settings");
   redirect("/settings?saved=1");
 }
